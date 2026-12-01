@@ -17,8 +17,11 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-// Explicit, so the invite email always lands back on the deployed app
-// regardless of the project's Auth "Site URL" setting.
+// Fallback landing page for the invite email when the client doesn't send its
+// own URL (older cached app versions). Normally the client passes
+// `redirectTo` = the URL it is served from (Cloudflare Pages or GitHub Pages);
+// Supabase Auth only honours it if it is listed under Authentication -> URL
+// Configuration -> Redirect URLs, otherwise it falls back to the Site URL.
 const APP_URL = "https://tt170019-bot.github.io/audit-app/";
 
 const CORS_HEADERS = {
@@ -49,7 +52,7 @@ Deno.serve(async (req) => {
   const { data: { user: caller }, error: authError } = await callerClient.auth.getUser(token);
   if (authError || !caller) return json({ error: "unauthorized" }, 401);
 
-  let payload: { action?: string; email?: string; userId?: string };
+  let payload: { action?: string; email?: string; userId?: string; redirectTo?: string };
   try {
     payload = await req.json();
   } catch {
@@ -67,7 +70,9 @@ Deno.serve(async (req) => {
   if (payload.action === "invite") {
     if (!payload.email) return json({ error: "email is required" }, 400);
     const { data, error } = await admin.auth.admin.inviteUserByEmail(payload.email, {
-      redirectTo: APP_URL,
+      redirectTo: (typeof payload.redirectTo === "string" && /^https:\/\//.test(payload.redirectTo))
+        ? payload.redirectTo
+        : APP_URL,
     });
     if (error) return json({ error: error.message }, 400);
     return json({ user: { id: data.user.id, email: data.user.email } });

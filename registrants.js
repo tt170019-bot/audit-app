@@ -24,7 +24,11 @@
 
     return {
       list: accessToken => call('list', {}, accessToken).then(d => d.users || []),
-      invite: (accessToken, email) => call('invite', { email }, accessToken).then(d => d.user),
+      // redirectTo: where the invite email's link should land (the app's own
+      // URL, so it works on whichever host serves the app). Supabase Auth only
+      // honours it if it is in the project's Redirect URLs allowlist.
+      invite: (accessToken, email, redirectTo) =>
+        call('invite', redirectTo ? { email, redirectTo } : { email }, accessToken).then(d => d.user),
       remove: (accessToken, userId) => call('remove', { userId }, accessToken)
     };
   }

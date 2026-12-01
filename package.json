@@ -1,8 +1,9 @@
 {
   "name": "audit-app",
   "private": true,
-  "description": "심사 점검표 — offline-first audit checklist PWA. No build step; this file exists only to document/run the test suite.",
+  "description": "심사 점검표 — offline-first audit checklist PWA. No build step; `npm run build` only copies the deployable files into dist/ for Cloudflare Pages.",
   "scripts": {
-    "test": "node tests/run.js"
+    "test": "node tests/run.js",
+    "build": "node scripts/build-dist.js"
   }
 }
