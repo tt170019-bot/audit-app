@@ -40,6 +40,10 @@ async function main(){
     const user = await registrants.invite('access-token-1', 'new@x.com');
     assert.deepEqual(capturedBody, { action: 'invite', email: 'new@x.com' });
     assert.equal(user.email, 'new@x.com');
+
+    // the app's own URL is passed through so the invite link lands on the current host
+    await registrants.invite('access-token-1', 'new@x.com', 'https://audit-app.pages.dev/');
+    assert.deepEqual(capturedBody, { action: 'invite', email: 'new@x.com', redirectTo: 'https://audit-app.pages.dev/' });
   }
 
   // remove() sends the target userId

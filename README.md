@@ -113,24 +113,45 @@ Type 2로 판별되는 경우:
 
 ---
 
-## 5. 변경 파일
+## 5. 배포 (Cloudflare Pages)
 
-- index_type_split_maturity.txt
-  - index.html로 적용
-- sw_v20_type_split.txt
-  - sw.js로 적용
+앱은 빌드 도구가 없는 정적 파일이지만, 공개 사이트에는 앱 실행에 필요한 파일만 올라가도록
+`npm run build`가 `dist/`에 배포 파일만 복사합니다. 배포 목록은 `sw.js`의 `CACHE_FILES` +
+`sw.js`, `_headers`, `templates/`입니다 (`.agents/`, `docs/`, `tests/`, `supabase/` 등은 배포되지 않음).
+새 스크립트를 추가할 때는 `index.html`과 `sw.js`의 `CACHE_FILES`에 함께 넣으면 자동으로 배포됩니다
+(`tests/build-dist.test.js`가 누락을 잡아냅니다).
+
+### Cloudflare Pages 프로젝트 설정 (최초 1회, Cloudflare 대시보드)
+
+1. Workers & Pages → Create → Pages → Connect to Git → `tt170019-bot/audit-app` 선택
+2. Production branch: `main`
+3. Framework preset: None / Build command: `npm run build` / Build output directory: `dist`
+4. 배포 후 주소(예: `https://audit-app.pages.dev`) 확인
+
+### Supabase 설정 (등록자 로그인용)
+
+Supabase 대시보드 → Authentication → URL Configuration:
+
+- Site URL: 새 Cloudflare 주소
+- Redirect URLs: 새 Cloudflare 주소 추가 (이전 기간 동안은 GitHub Pages 주소도 유지)
+
+매직 링크와 초대 메일은 현재 접속한 앱 주소로 돌아오도록 요청하며, Supabase는 이 허용 목록에 있는 주소만 받아들입니다.
+초대 기능 변경을 반영하려면 `supabase/functions/registrants/index.ts`를 Edge Function에 다시 배포합니다.
+
+### 기존 GitHub Pages 사용자 이전
+
+심사 기록과 사진은 **브라우저의 사이트 주소별로** 저장되므로, 주소가 바뀌면 새 주소에서는 기존 기록이 보이지 않습니다.
+각 사용자는 이전 주소(GitHub Pages)에서 **백업**을 내려받은 뒤 새 주소에서 **복원**해야 합니다.
+모든 사용자가 옮길 때까지 GitHub Pages는 끄지 않습니다.
+
+### 캐시
+
+`_headers`로 `index.html`·`sw.js`는 항상 재검증하고, Service Worker는 온라인이면 네트워크를, 오프라인이면 마지막으로 받은 캐시를 사용합니다.
+배포 후에도 이전 화면이 보이면 한 번 새로고침합니다. 그래도 안 되면 Chrome DevTools의 Application > Service Workers에서 Unregister 후 새로고침합니다.
 
 ---
 
-## 6. 배포 시 주의사항
-
-앱 핵심 파일은 온라인에서는 네트워크를 우선 사용하고, 오프라인일 때는 마지막으로 정상 수신한 캐시를 사용합니다. 따라서 `index.html`을 수정할 때마다 Service Worker 캐시 버전을 수동으로 올릴 필요가 없습니다.
-
-GitHub Pages 또는 정적 배포 후에도 이전 화면이 보이면 페이지를 한 번 새로고침해 최신 Service Worker를 받습니다. 그래도 갱신되지 않을 때만 Chrome DevTools의 Application > Service Workers에서 Unregister 후 새로고침합니다.
-
----
-
-## 7. 검증 항목
+## 6. 검증 항목
 
 배포 후 다음을 확인합니다.
 
@@ -148,7 +169,7 @@ GitHub Pages 또는 정적 배포 후에도 이전 화면이 보이면 페이지
 
 ---
 
-## 8. 개인용 데이터 보관 규칙
+## 7. 개인용 데이터 보관 규칙
 
 - 심사 기록과 사진은 현재 브라우저의 로컬 저장소에만 보관됩니다.
 - 백업·복원은 모든 사용자에게 표시되며, 복원은 기존 로컬 데이터를 전체 교체합니다.
@@ -157,7 +178,7 @@ GitHub Pages 또는 정적 배포 후에도 이전 화면이 보이면 페이지
 
 ---
 
-## 9. 점검표 등록 · 수정 · 삭제
+## 8. 점검표 등록 · 수정 · 삭제
 
 점검표는 Registrant(등록자) 로그인이 있어야 등록/수정/삭제할 수 있습니다. 일반 심사원은 로그인 없이 동기화된 공식 점검표로 심사만 진행합니다.
 

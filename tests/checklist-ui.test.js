@@ -407,8 +407,8 @@ assert.match(
 
 assert.match(
   source,
-  /Registrants\.getRegistrants\(SupabaseClient\.getClient\(\)\)\.invite\(session\.accessToken, email\)/,
-  '초대도 로그인 사용자의 access token으로 Edge Function을 호출해야 합니다',
+  /Registrants\.getRegistrants\(SupabaseClient\.getClient\(\)\)\.invite\(session\.accessToken, email, location\.origin \+ location\.pathname\)/,
+  '초대도 로그인 사용자의 access token으로 Edge Function을 호출하고, 초대 링크가 현재 호스트로 돌아오도록 앱 주소를 넘겨야 합니다',
 );
 
 assert.match(

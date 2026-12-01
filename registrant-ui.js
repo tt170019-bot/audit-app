@@ -102,7 +102,7 @@ async function inviteRegistrant(){
   if(!email){ setVisible(errorEl, true); errorEl.textContent = '이메일을 입력하세요'; return; }
 
   try{
-    await Registrants.getRegistrants(SupabaseClient.getClient()).invite(session.accessToken, email);
+    await Registrants.getRegistrants(SupabaseClient.getClient()).invite(session.accessToken, email, location.origin + location.pathname);
     showToast(`${email}님을 초대했습니다`);
     await renderRegistrantsModal();
   }catch(e){
