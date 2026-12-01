@@ -1,95 +1,58 @@
-# Audit App - Checklist Type Split & Maturity Assessment
+# 심사 점검표 (Audit App)
 
 [![Test](https://github.com/tt170019-bot/audit-app/actions/workflows/test.yml/badge.svg)](https://github.com/tt170019-bot/audit-app/actions/workflows/test.yml)
 
-## 1. 적용 목적
+## 1. 개요
 
-이번 버전은 점검표 유형에 따라 점검 실시 화면을 분리합니다.
+오프라인에서도 동작하는 심사 점검표 웹앱(PWA)입니다. 빌드 도구 없이 순수 JS로 작성되어 있습니다.
 
-- Type 1: 일반 점검표
-- Type 2: 성숙도 점검표
+- 점검표(Checklist Template)는 Registrant(등록자)가 Excel로 등록하며, Supabase에 저장되어 모든 사용자에게 동기화됩니다.
+- 심사원은 로그인 없이 점검표로 심사를 진행하고, 기록과 사진은 각자의 브라우저에만 저장됩니다.
+- 결과는 Word / PDF / Excel / TOPS 업로드용 Excel로 출력합니다.
 
-2번 체크리스트(checklist-2 또는 현장탑승심사표 계열)는 Type 2로 판별되어 성숙도 점검 UI가 표시됩니다.
-
----
-
-## 2. 화면 구조
-
-### Type 1: 일반 점검표
-
-순서:
-
-1. Requirement
-2. Result
-3. Auditor Comment
-4. Evidence
-
-구성:
-
-- Requirement
-  - No.
-  - Check Requirement
-  - Internal Ref.
-  - External Ref.
-- Result
-  - Satisfaction
-  - Observation
-  - Un-Satisfaction
-  - N/A
-- Comment(s)
-- Evidence / 사진
-
-성숙도 선택 영역은 표시하지 않습니다.
+도메인 용어는 [CONTEXT.md](CONTEXT.md), 주요 설계 결정은 [docs/adr/](docs/adr/)를 참고하세요.
 
 ---
 
-### Type 2: 성숙도 점검표
+## 2. 점검 화면 구조
 
-순서:
+모든 점검표는 같은 화면을 사용하며, 항목마다 아래 영역이 표시됩니다.
 
-1. Requirement
-2. Result
-3. Maturity Assessment
-4. Auditor Comment
-5. Evidence
+1. **Requirement** — No. / Check Requirement / Internal Ref. / External Ref.
+2. **Result** — Satisfaction / Observation / Un-Satisfaction / N/A
+3. **Maturity Assessment** — 그 항목에 성숙도 척도가 배정된 경우에만 표시
+4. **Comment(s)**
+5. **Evidence / 사진**
 
-구성:
+### 성숙도 평가 (Maturity Assessment)
 
-- Requirement
-  - No.
-  - Check Requirement
-  - Internal Ref.
-  - External Ref.
-- Result
-  - Satisfaction
-  - Observation
-  - Un-Satisfaction
-  - N/A
-- Maturity Assessment
-  - 항목마다 0개, 1개, 또는 여러 개의 성숙도 척도가 독립적인 패널로 표시됩니다
-  - 척도별 단계 수/라벨/단계별 안내문구는 점검표마다, 항목마다 자유롭게 다를 수 있습니다
-  - (레거시 점검표는 Conformity/Established/Mature/Leading 4단계 척도 하나로 자동 변환되어 그대로 동작합니다)
-- Comment(s)
-- Evidence / 사진
+- 점검표마다 성숙도 척도를 여러 개 정의할 수 있고, 항목마다 척도를 0개, 1개, 또는 여러 개 배정할 수 있습니다.
+- 척도별 단계 수, 라벨, 단계별 안내문구는 점검표마다, 항목마다 다를 수 있습니다.
+- 척도가 여러 개 배정된 항목은 척도마다 독립된 패널이 표시되고, 각 선택은 서로 독립적입니다.
+- Result와 Maturity는 별도의 평가축입니다. Maturity를 선택해도 Result가 자동으로 Satisfaction 처리되지 않습니다.
 
-Result와 Maturity는 별도 평가축입니다.
-Maturity를 선택해도 Result가 자동으로 Satisfaction 처리되지 않습니다.
-한 항목에 척도가 여러 개 배정된 경우, 각 척도의 선택은 서로 독립적입니다.
+### Behavior/Outcome 평가 (현장탑승심사, LSA)
+
+점검표에 Behavior/Outcome 평가가 켜져 있으면 Result 버튼 대신 두 코드 그룹이 표시됩니다.
+Behavior(DA/DI/UD)와 Outcome(UAS/AE/IC)의 각 코드에 숫자를 입력합니다.
+이런 점검표는 열기만 해도 완료 가능한 상태로 간주됩니다(합격/불합격 판정이 없기 때문).
 
 ---
 
-## 3. Type 판별 기준
+## 3. 레거시 점검표 자동 판별
 
-Type 2로 판별되는 경우:
+검토 마법사가 생기기 전에 등록된 점검표(성숙도 척도 정보가 없는 점검표)는 이름으로 성숙도 점검표인지 판별합니다.
+이름에 다음 중 하나가 들어 있으면 Conformity/Established/Mature/Leading 4단계 척도 하나가 자동으로 적용됩니다.
 
-- checklist-2
-- checklist 2
+- checklist-2 / checklist 2 / 2번 체크리스트
 - 현장탑승심사표
 - 안전성과지표
 - 리튬
-- report-type-2로 저장된 점검표
+- report-type-2
 
-그 외는 Type 1 일반 점검표로 처리합니다.
+검토 마법사로 등록하거나 수정한 점검표는 이름과 관계없이 마법사에서 정한 척도 설정을 따릅니다.
+
+Word/PDF 보고서는 성숙도 척도나 Behavior/Outcome 평가가 있는 점검표면 성숙도 양식(report-type-2)을, 아니면 기본 양식(report-type-1)을 사용합니다.
 
 ---
 
@@ -158,14 +121,14 @@ Supabase 대시보드 → Authentication → URL Configuration:
 - 홈 화면 로딩 완료
 - 점검 기록 목록 표시
 - 기존 심사 열기 가능
-- Type 1 점검표에서 성숙도 영역 미표시
-- Type 2 점검표에서 성숙도 영역 표시
+- 성숙도 척도가 없는 항목에서 성숙도 영역 미표시
+- 성숙도 척도가 배정된 항목에서 성숙도 영역 표시
 - Result 선택 저장
 - Maturity 선택 저장
 - Comment 저장
 - 사진 첨부 저장
 - 심사 완료 버튼 작동
-- Word/PDF 출력 시 Type 2 양식 유지
+- 성숙도 점검표의 Word/PDF 출력 시 성숙도 양식(report-type-2) 유지
 
 ---
 
